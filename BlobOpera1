@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini Blob Opera</title>
+  <style>
+    body {
+      margin: 0;
+      background: #111;
+      color: white;
+      font-family: Arial;
+      overflow: hidden;
+    }
+
+    h1 {
+      text-align: center;
+      margin: 10px;
+    }
+
+    canvas {
+      display: block;
+      margin: auto;
+      background: #222;
+      border: 3px solid #444;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<h1>🎵 Mini Blob Opera (selbst gemacht)</h1>
+<canvas id="game" width="900" height="500"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let mouseX = canvas.width / 2;
+let mouseY = canvas.height / 2;
+
+let audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+let blobs = [
+  {x: 150, y: 350, color: "#ff4444", baseFreq: 130},
+  {x: 350, y: 350, color: "#44ff44", baseFreq: 180},
+  {x: 550, y: 350, color: "#4444ff", baseFreq: 220},
+  {x: 750, y: 350, color: "#ffff44", baseFreq: 260},
+];
+
+let oscillators = [];
+let gains = [];
+
+function startSound() {
+  if (oscillators.length > 0) return;
+
+  blobs.forEach((b, i) => {
+    let osc = audioCtx.createOscillator();
+    let gain = audioCtx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.value = b.baseFreq;
+
+    gain.gain.value = 0.0;
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start();
+
+    oscillators.push(osc);
+    gains.push(gain);
+  });
+}
+
+function updateSound() {
+  let pitch = 1 - (mouseY / canvas.height); // oben = hoch
+  let vowel = mouseX / canvas.width;        // links/rechts = "Vokal"
+
+  blobs.forEach((b, i) => {
+    let freq = b.baseFreq + pitch * 400 + Math.sin(vowel * Math.PI * 2) * 80;
+    oscillators[i].frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+    gains[i].gain.setValueAtTime(0.12, audioCtx.currentTime);
+  });
+}
+
+function stopSound() {
+  gains.forEach(g => g.gain.setValueAtTime(0.0, audioCtx.currentTime));
+}
+
+function drawBlob(blob, scale) {
+  ctx.beginPath();
+  ctx.fillStyle = blob.color;
+
+  let radius = 60 + scale * 40;
+
+  ctx.arc(blob.x, blob.y, radius, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Augen
+  ctx.fillStyle = "black";
+  ctx.beginPath();
+  ctx.arc(blob.x - 15, blob.y - 15, 8, 0, Math.PI * 2);
+  ctx.arc(blob.x + 15, blob.y - 15, 8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Mund
+  ctx.strokeStyle = "black";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(blob.x, blob.y + 10, 20 + scale * 10, 0, Math.PI);
+  ctx.stroke();
+}
+
+function loop() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  let pitch = 1 - (mouseY / canvas.height);
+  let vowel = mouseX / canvas.width;
+
+  blobs.forEach((b, i) => {
+    let wobble = Math.sin(Date.now() / 200 + i) * 0.1;
+    let scale = pitch * 0.8 + wobble + (Math.sin(vowel * Math.PI * 2) * 0.2);
+    drawBlob(b, scale);
+  });
+
+  // Steueranzeige
+  ctx.fillStyle = "white";
+  ctx.font = "18px Arial";
+  ctx.fillText("Maus hoch/runter = Tonhöhe", 20, 30);
+  ctx.fillText("Maus links/rechts = Vokal/Charakter", 20, 55);
+  ctx.fillText("Klicken halten = Singen", 20, 80);
+
+  requestAnimationFrame(loop);
+}
+
+canvas.addEventListener("mousemove", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  mouseX = e.clientX - rect.left;
+  mouseY = e.clientY - rect.top;
+
+  if (oscillators.length > 0) updateSound();
+});
+
+canvas.addEventListener("mousedown", () => {
+  startSound();
+  updateSound();
+});
+
+canvas.addEventListener("mouseup", () => {
+  stopSound();
+});
+
+canvas.addEventListener("mouseleave", () => {
+  stopSound();
+});
+
+loop();
+</script>
+
+</body>
+</html>
