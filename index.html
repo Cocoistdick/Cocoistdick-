@@ -57,6 +57,7 @@ let blobs = [
   {x: 750, y: 350, color: "#ffff44", baseFreq: 260},
 ];
 
+let singing = false;
 let oscillators = [];
 let gains = [];
 
@@ -152,7 +153,7 @@ function setPos(e) {
 
 canvas.addEventListener("pointermove", (e) => {
   setPos(e);
-  if (oscillators.length > 0) updateSound();
+  if (singing) updateSound();
 });
 
 canvas.addEventListener("pointerdown", (e) => {
@@ -160,11 +161,15 @@ canvas.addEventListener("pointerdown", (e) => {
   canvas.setPointerCapture(e.pointerId);
   setPos(e);
   if (audioCtx.state === "suspended") audioCtx.resume();
+  singing = true;
   startSound();
   updateSound();
 });
 
-["pointerup", "pointercancel"].forEach(t => canvas.addEventListener(t, stopSound));
+["pointerup", "pointercancel"].forEach(t => canvas.addEventListener(t, () => {
+  singing = false;
+  stopSound();
+}));
 
 loop();
 </script>
